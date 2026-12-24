@@ -1,0 +1,41 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+DATABASE_URL: <redacted>
+      DATABASE_USER: fileupload
+DATABASE_PASSWORD: <redacted>
+      # Long random secret for signing download links. Change it.
+      FILEUPLOAD_LINK_SECRET: change-me-to-a-long-random-secret
+      FILEUPLOAD_STORAGE_DIR: /data/uploads
+      # Point download links at the host the app is reached on.
+      FILEUPLOAD_BASE_URL: http://localhost:8080
+    volumes:
+      - fileupload-data:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: fileupload
+      POSTGRES_USER: fileupload
+POSTGRES_PASSWORD: <redacted>
+    ports:
+      - "5432:5432"
+    volumes:
+      - fileupload-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fileupload -d fileupload"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  fileupload-data:
+  fileupload-db-data:
